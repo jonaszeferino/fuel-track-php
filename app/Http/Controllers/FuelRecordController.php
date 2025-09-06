@@ -17,6 +17,31 @@ class FuelRecordController extends Controller
     }
 
     /**
+     * Display a listing of fuel records for API.
+     */
+    public function apiIndex()
+    {
+        $fuelRecords = FuelRecord::with('vehicle')->get();
+        return response()->json($fuelRecords);
+    }
+
+    /**
+     * Display a listing of fuel records for web.
+     */
+    public function webIndex()
+    {
+        return view('abastecidas.index');
+    }
+
+    /**
+     * Display fuel consumption charts.
+     */
+    public function graficos()
+    {
+        return view('graficos.index');
+    }
+
+    /**
      * Show the form for creating a new resource.
      */
     public function create()

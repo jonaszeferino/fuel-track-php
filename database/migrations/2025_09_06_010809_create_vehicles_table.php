@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('vehicles', function (Blueprint $table) {
             $table->id();
+            $table->string('name');
+            $table->decimal('tank_capacity', 8, 2);
+            $table->integer('year');
+            $table->string('subtitle')->nullable();
+            $table->boolean('is_deleted')->default(false);
             $table->timestamps();
         });
     }
