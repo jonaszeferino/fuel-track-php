@@ -6,4 +6,4 @@ use Illuminate\Support\Facades\Route;
 
 // Rota API para retornar JSON
 Route::get('/vehicles', [VehicleController::class, 'apiIndex']);
-Route::get('/fuel-records', [FuelRecordController::class, 'index']);
+Route::get('/fuel-records', [FuelRecordController::class, 'apiIndex']);

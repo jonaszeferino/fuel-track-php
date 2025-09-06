@@ -7,6 +7,11 @@ use Illuminate\Support\Facades\Route;
 // Rotas da API
 Route::get('/api/vehicles', [VehicleController::class, 'apiIndex']);
 Route::get('/api/fuel-records', [FuelRecordController::class, 'apiIndex']);
+Route::get('/api/fuel-records/last-odometer/{vehicleId}', [FuelRecordController::class, 'getLastOdometer']);
+
+// Rotas API sem CSRF
+Route::post('/api/fuel-records', [FuelRecordController::class, 'store'])->withoutMiddleware(['web']);
+Route::delete('/api/fuel-records/{id}', [FuelRecordController::class, 'destroy'])->withoutMiddleware(['web']);
 
 // Rotas da Web
 Route::get('/veiculos', [VehicleController::class, 'index'])->name('veiculos.index');

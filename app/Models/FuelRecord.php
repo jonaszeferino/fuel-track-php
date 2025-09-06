@@ -7,11 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 class FuelRecord extends Model
 {
     protected $table = 'fuel_records';
+    
+    // Desabilitar timestamps automáticos
+    public $timestamps = false;
 
     protected $fillable = [
         'odometer',
         'fuel_amount',
-        'fuel_price_per',
+        'fuel_price_per_unit',
         'total_cost',
         'fuel_type',
         'full_tank',
