@@ -49,7 +49,7 @@
 
             <!-- Consumption Stats -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 relative group">
                     <div class="flex items-center">
                         <div class="flex-shrink-0">
                             <i class="fas fa-tachometer-alt text-blue-600 text-2xl"></i>
@@ -59,9 +59,14 @@
                             <p class="text-2xl font-semibold text-gray-900" id="avg-consumption">0 km/L</p>
                         </div>
                     </div>
+                    <!-- Tooltip -->
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+                        Calculado entre os dois últimos tanques cheios
+                        <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-800"></div>
+                    </div>
                 </div>
                 
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 relative group">
                     <div class="flex items-center">
                         <div class="flex-shrink-0">
                             <i class="fas fa-route text-green-600 text-2xl"></i>
@@ -71,9 +76,14 @@
                             <p class="text-2xl font-semibold text-gray-900" id="total-distance">0 km</p>
                         </div>
                     </div>
+                    <!-- Tooltip -->
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+                        Distância percorrida entre os dois últimos tanques cheios
+                        <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-800"></div>
+                    </div>
                 </div>
                 
-                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 relative group">
                     <div class="flex items-center">
                         <div class="flex-shrink-0">
                             <i class="fas fa-gas-pump text-orange-600 text-2xl"></i>
@@ -83,6 +93,11 @@
                             <p class="text-2xl font-semibold text-gray-900" id="total-fuel">0 L</p>
                         </div>
                     </div>
+                    <!-- Tooltip -->
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+                        Total de litros abastecidos entre os dois últimos tanques cheios
+                        <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-800"></div>
+                    </div>
                 </div>
             </div>
 
@@ -90,7 +105,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <!-- Consumption Chart -->
                 <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Consumo por Abastecimento</h3>
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Litros por Mês</h3>
                     <canvas id="consumptionChart" width="400" height="200"></canvas>
                 </div>
 
@@ -168,6 +183,9 @@
                 vehicles = await vehiclesResponse.json();
                 fuelRecords = await fuelRecordsResponse.json();
 
+                console.log('Veículos carregados:', vehicles);
+                console.log('Registros de combustível carregados:', fuelRecords);
+
                 loading.classList.add('hidden');
 
                 if (vehicles.length === 0) {
@@ -210,11 +228,16 @@
 
         // Calcular consumo de combustível
         function calculateConsumption(vehicleId) {
+            console.log('Calculando consumo para veículo ID:', vehicleId);
+            
             const vehicleRecords = fuelRecords
                 .filter(record => record.vehicle_id == vehicleId && !record.is_deleted)
                 .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 
+            console.log('Registros do veículo:', vehicleRecords);
+
             if (vehicleRecords.length < 2) {
+                console.log('Menos de 2 registros, mostrando estado vazio');
                 showEmptyState();
                 return;
             }
@@ -223,8 +246,8 @@
             const fullTankRecords = vehicleRecords.filter(record => record.full_tank);
             
             if (fullTankRecords.length < 2) {
-                // Se não há dados suficientes, limpar os gráficos mas não mostrar mensagem de erro
-                clearCharts();
+                console.log('Menos de 2 tanques cheios, mostrando estado vazio');
+                showEmptyState();
                 return;
             }
 
@@ -232,7 +255,10 @@
             const lastFullTank = fullTankRecords[fullTankRecords.length - 1];
             const secondLastFullTank = fullTankRecords[fullTankRecords.length - 2];
 
-            // Encontrar abastecimentos entre os dois tanques cheios
+            // Calcular distância total entre os dois últimos tanques cheios
+            const totalDistance = parseFloat(lastFullTank.odometer) - parseFloat(secondLastFullTank.odometer);
+            
+            // Encontrar abastecimentos entre os dois tanques cheios (incluindo a última abastecida com tanque cheio)
             const startDate = new Date(secondLastFullTank.created_at);
             const endDate = new Date(lastFullTank.created_at);
             
@@ -241,48 +267,65 @@
                 return recordDate > startDate && recordDate <= endDate;
             });
 
-            if (consumptionRecords.length === 0) {
+            // Somar TODA a litragem do período:
+            // - Abastecidas do meio (sem tanque cheio) - SOMA
+            // - Última abastecida com tanque cheio - SOMA
+            // - Penúltima abastecida com tanque cheio - IGNORA (só pega o odômetro)
+            const totalFuel = consumptionRecords.reduce((sum, record) => sum + parseFloat(record.fuel_amount), 0);
+            
+            // Calcular consumo médio: distância total / litragem total do período
+            const avgConsumption = totalDistance / totalFuel;
+
+            // Calcular dados para os gráficos (todos os registros consecutivos)
+            consumptionData = [];
+            let chartTotalDistance = 0;
+            let chartTotalFuel = 0;
+
+            for (let i = 1; i < vehicleRecords.length; i++) {
+                const currentRecord = vehicleRecords[i];
+                const previousRecord = vehicleRecords[i - 1];
+                
+                const distance = parseFloat(currentRecord.odometer) - parseFloat(previousRecord.odometer);
+                const fuel = parseFloat(currentRecord.fuel_amount);
+                
+                if (distance > 0 && fuel > 0) {
+                    const consumption = distance / fuel;
+                    
+                    consumptionData.push({
+                        date: currentRecord.created_at,
+                        odometer: parseFloat(currentRecord.odometer),
+                        distance: distance,
+                        fuel: fuel,
+                        consumption: consumption,
+                        cumulativeConsumption: 0 // Será calculado depois
+                    });
+                    
+                    chartTotalDistance += distance;
+                    chartTotalFuel += fuel;
+                }
+            }
+
+            console.log('Dados de consumo calculados:', consumptionData);
+
+            if (consumptionData.length === 0) {
+                console.log('Nenhum dado de consumo válido');
                 clearCharts();
                 return;
             }
 
-            // Calcular distância total
-            const totalDistance = lastFullTank.odometer - secondLastFullTank.odometer;
-            
-            // Calcular litros consumidos
-            const totalFuel = consumptionRecords.reduce((sum, record) => sum + parseFloat(record.fuel_amount), 0);
-            
-            // Calcular consumo médio
-            const avgConsumption = totalDistance / totalFuel;
+            // Calcular consumo cumulativo
+            let cumulativeDistance = 0;
+            let cumulativeFuel = 0;
+            consumptionData.forEach((item, index) => {
+                cumulativeDistance += item.distance;
+                cumulativeFuel += item.fuel;
+                item.cumulativeConsumption = cumulativeDistance / cumulativeFuel;
+            });
 
             // Atualizar estatísticas
             document.getElementById('avg-consumption').textContent = `${avgConsumption.toFixed(2)} km/L`;
             document.getElementById('total-distance').textContent = `${totalDistance.toLocaleString()} km`;
             document.getElementById('total-fuel').textContent = `${totalFuel.toFixed(2)} L`;
-
-            // Calcular consumo por abastecimento
-            consumptionData = [];
-            let cumulativeDistance = 0;
-            let cumulativeFuel = 0;
-
-            consumptionRecords.forEach((record, index) => {
-                if (index > 0) {
-                    const distance = record.odometer - consumptionRecords[index - 1].odometer;
-                    cumulativeDistance += distance;
-                    cumulativeFuel += parseFloat(record.fuel_amount);
-                    
-                    if (cumulativeFuel > 0) {
-                        consumptionData.push({
-                            date: record.created_at,
-                            odometer: record.odometer,
-                            distance: distance,
-                            fuel: parseFloat(record.fuel_amount),
-                            consumption: distance / parseFloat(record.fuel_amount),
-                            cumulativeConsumption: cumulativeDistance / cumulativeFuel
-                        });
-                    }
-                }
-            });
 
             updateCharts();
             updateConsumptionTable();
@@ -305,13 +348,33 @@
                 consumptionChart.destroy();
             }
 
+            // Agrupar dados por mês
+            const monthlyData = {};
+            consumptionData.forEach(item => {
+                const date = new Date(item.date);
+                const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                const monthName = date.toLocaleDateString('pt-BR', { year: 'numeric', month: 'long' });
+                
+                if (!monthlyData[monthKey]) {
+                    monthlyData[monthKey] = {
+                        month: monthName,
+                        totalFuel: 0
+                    };
+                }
+                monthlyData[monthKey].totalFuel += item.fuel;
+            });
+
+            const sortedMonths = Object.keys(monthlyData).sort();
+            const labels = sortedMonths.map(key => monthlyData[key].month);
+            const data = sortedMonths.map(key => monthlyData[key].totalFuel);
+
             consumptionChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: consumptionData.map(item => formatDate(item.date)),
+                    labels: labels,
                     datasets: [{
-                        label: 'Consumo (km/L)',
-                        data: consumptionData.map(item => item.consumption.toFixed(2)),
+                        label: 'Litros por Mês',
+                        data: data,
                         borderColor: 'rgb(59, 130, 246)',
                         backgroundColor: 'rgba(59, 130, 246, 0.1)',
                         tension: 0.1
@@ -324,13 +387,13 @@
                             beginAtZero: true,
                             title: {
                                 display: true,
-                                text: 'Consumo (km/L)'
+                                text: 'Litros'
                             }
                         },
                         x: {
                             title: {
                                 display: true,
-                                text: 'Data'
+                                text: 'Mês'
                             }
                         }
                     }

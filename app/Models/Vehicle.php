@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 class Vehicle extends Model
 {
     protected $table = 'vehicles';
+    
+    // Desabilitar timestamps automáticos
+    public $timestamps = false;
 
     protected $fillable = [
         'name',
