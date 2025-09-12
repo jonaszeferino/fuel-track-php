@@ -10,8 +10,8 @@ class Vehicle extends Model
 {
     protected $table = 'vehicles';
     
-    // Desabilitar timestamps automáticos
-    public $timestamps = false;
+    // Habilitar timestamps automáticos
+    public $timestamps = true;
 
     protected $fillable = [
         'name',

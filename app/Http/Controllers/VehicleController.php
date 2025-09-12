@@ -50,6 +50,7 @@ class VehicleController extends Controller
                 'tank_capacity' => $validated['tank_capacity'],
                 'year' => $validated['year'],
                 'subtitle' => $validated['subtitle'] ?? null,
+                'is_deleted' => false,
             ]);
 
             return response()->json([
